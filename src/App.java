@@ -51,7 +51,7 @@ public class App extends Application {
             int y = (int) (click.getY() * Config.HEIGHT / Config.SCREEN_HEIGHT);
 
             if (click.isPrimaryButtonDown()){
-                Bodies.createCircle(new int[] {x, y}, 5, sim.get().getWalls());
+                Bodies.createCircle(new int[] {x, y}, 3, sim.get().getWalls());
             }
             else if (click.isSecondaryButtonDown()){
                 sim.get().addDensity(new int[] {x, y}, 3, 1f);
@@ -66,6 +66,8 @@ public class App extends Application {
                 GUI.nextDisplay();
             } else if (key.getCode() == KeyCode.R){
                 sim.set(new Simulation());
+            } else if (key.getCode() == KeyCode.G){
+                GUI.nextColourScheme();
             }
             stage.setTitle("Navier-Stokes Solver Sim - DisplayMode: " + GUI.getDisplayType() + " - PrintMode: " + GUI.getSystemPrint());
         });

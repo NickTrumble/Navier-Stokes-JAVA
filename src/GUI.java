@@ -3,20 +3,25 @@ public class GUI {
     public enum SystemPrint { MAX_DIV, MAX_MAG, MAX_U, MAX_V, MAX_P, MAX_DENS, NONE }
     public enum DisplayType { DIV, MAG, U_VEL, V_VEL, P, DENS }
 
+    public enum ColourScheme { GREY, COLOUR }
+
     //enum variables
     private static SystemPrint systemPrint = SystemPrint.MAX_DIV;
     private static DisplayType displayType = DisplayType.U_VEL;
-
-    private static int displayCount = 0;
-    private static int printCount = 0;
+    private static ColourScheme colourScheme = ColourScheme.COLOUR;
 
     public static void nextDisplay(){
-        displayCount = (displayCount + 1) % DisplayType.values().length;
+        int displayCount = (displayType.ordinal() + 1) % DisplayType.values().length;
         displayType = DisplayType.values()[displayCount];
     }
     public static void nextPrint(){
-        printCount = (printCount + 1) % SystemPrint.values().length;
+        int printCount = (systemPrint.ordinal() + 1) % SystemPrint.values().length;
         systemPrint = SystemPrint.values()[printCount];
+    }
+
+    public static void nextColourScheme(){
+        int count = (colourScheme.ordinal() + 1 ) % ColourScheme.values().length;
+        colourScheme = ColourScheme.values()[count];
     }
 
     //setters
@@ -28,6 +33,7 @@ public class GUI {
     }
 
     //getters
+    public static ColourScheme getColourScheme() { return colourScheme; }
     public static SystemPrint getSystemPrint() { return systemPrint; }
     public static DisplayType getDisplayType() { return displayType; }
 }

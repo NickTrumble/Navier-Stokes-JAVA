@@ -52,7 +52,7 @@ public class Boundaries {
         for (int i = 1; i < Config.HEIGHT - 1; i++){
             if (walls[1][i] == 1)
                 continue;
-            u[1][i] = 5;
+            u[1][i] = 15;
         }
     }
 

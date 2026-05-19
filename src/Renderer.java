@@ -5,6 +5,13 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 
 public class Renderer {
+    private Colourmap cmap = new Colourmap(new Color[]{
+            Color.DARKBLUE,
+            Color.CYAN,
+            Color.YELLOW,
+            Color.RED
+    });
+
     private WritableImage image;
     private PixelWriter writer;
 
@@ -96,13 +103,20 @@ public class Renderer {
                 }
                 float mag = u[i][j] * u[i][j] + v[i][j] * v[i][j];
                 float norm = Simulation.normalise(mag, minMag, maxMag);
-                int grey = (int)(255 * norm);
 
-                pixels[index] =
-                        (255 << 24) |
-                        (grey << 16) |
-                        (grey << 8) |
-                        grey;
+
+                if (GUI.getColourScheme() == GUI.ColourScheme.COLOUR){
+                    int colour = cmap.sampleColour(norm);
+                    pixels[index] = colour;
+                }
+                else {
+                    int grey = (int)(127 * norm + 127);
+                    pixels[index] =
+                            (255 << 24) |
+                                    (grey << 16) |
+                                    (grey << 8) |
+                                    grey;
+                }
 
             }
         }
@@ -133,12 +147,18 @@ public class Renderer {
                 if (norm < 0)
                     System.out.println(norm + " i:" + i + " j:" + j);
 
-                int grey = (int)(127 * norm + 127);
-                pixels[index] =
-                        (255 << 24) |
-                        (grey << 16) |
-                        (grey << 8) |
-                        grey;
+                if (GUI.getColourScheme() == GUI.ColourScheme.COLOUR){
+                    int colour = cmap.sampleColour(norm);
+                    pixels[index] = colour;
+                }
+                else {
+                    int grey = (int)(127 * norm + 127);
+                    pixels[index] =
+                            (255 << 24) |
+                                    (grey << 16) |
+                                    (grey << 8) |
+                                    grey;
+                }
             }
         }
 
