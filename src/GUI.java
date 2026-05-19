@@ -1,7 +1,7 @@
 public class GUI {
     //enums
-    public enum SystemPrint { MAX_DIV, MAX_MAG, MAX_U, MAX_V, MAX_P, MAX_DENS, NONE }
-    public enum DisplayType { DIV, MAG, U_VEL, V_VEL, P, DENS }
+    public enum SystemPrint { MAX_DIV, MAX_MAG, MAX_U, MAX_V, MAX_P, MAX_DENS, MAX_CURL, NONE }
+    public enum DisplayType { DIV, MAG, U_VEL, V_VEL, P, DENS , CURL }
 
     public enum ColourScheme { GREY, COLOUR }
 

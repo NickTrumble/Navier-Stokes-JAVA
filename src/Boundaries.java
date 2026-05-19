@@ -48,11 +48,12 @@ public class Boundaries {
         }
     }
 
-    public static void createWallFlow(float[][] u, int[][] walls){
+    public static void createWallFlow(float[][] u, float[][] v, int[][] walls){
         for (int i = 1; i < Config.HEIGHT - 1; i++){
             if (walls[1][i] == 1)
                 continue;
             u[1][i] = 15;
+            v[1][i] = 0.01f * (float)Math.sin(i * 0.2 + 0.0003);
         }
     }
 
@@ -64,6 +65,21 @@ public class Boundaries {
                     continue;
                 u[i][j] = rnd.nextFloat();
                 v[i][j] = rnd.nextFloat();
+            }
+        }
+    }
+
+    public static void removeCircle(int[] centre, int radius, int[][] walls){
+        int sx = Math.max(0, centre[0] - radius);
+        int sy = Math.max(0, centre[1] - radius);
+        int ex = Math.min(Config.WIDTH, centre[0] +  radius);
+        int ey =  Math.min(Config.HEIGHT, centre[1] +  radius);
+        for (int i = sx; i < ex; i++){
+            for (int j = sy; j < ey; j++){
+                if ((centre[0] - i) * (centre[0] - i) + (centre[1] - j) * (centre[1] - j)
+                        < radius * radius){
+                    walls[i][j] = 0;
+                }
             }
         }
     }

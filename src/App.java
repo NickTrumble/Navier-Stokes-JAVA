@@ -17,7 +17,10 @@ public class App extends Application {
         int width = Config.SCREEN_WIDTH;
         int height = Config.SCREEN_HEIGHT;
 
-        AtomicReference<Simulation> sim = new AtomicReference<>(new Simulation());
+        int[] lastCentre = new int[] {0, 0};
+        int radius = 25;
+
+        Simulation sim = new Simulation();
         Renderer renderer = new Renderer();
 
         //option 2
@@ -35,14 +38,14 @@ public class App extends Application {
         stage.setTitle("Navier-Stokes Solver Sim - DisplayMode: " + GUI.getDisplayType() + " - PrintMode: " + GUI.getSystemPrint());
         stage.show();
 
-        float dt = 1/60f;
+        float dt = 1/30f;
 
         //Boundaries.createInitialLaminar(sim.getXVelocity(), sim.getYVelocity());
-        Boundaries.createWallFlow(sim.get().getXVelocity(), sim.get().getWalls());
+        Boundaries.createWallFlow(sim.getXVelocity(), sim.getYVelocity(), sim.getWalls());
         //Boundaries.randomiseVelocities(sim.getXVelocity(), sim.getYVelocity(), sim.getWalls());
 
         //create physical bodies
-        Bodies.createCircle(new int[] {Config.WIDTH / 2, Config.HEIGHT / 2}, 5, sim.get().getWalls());
+        Bodies.createCircle(new int[] {Config.WIDTH / 2, Config.HEIGHT / 2}, 5, sim.getWalls());
 
         //mouse inputs
         scene.addEventHandler(MouseEvent.MOUSE_DRAGGED, (click) -> {
@@ -51,10 +54,13 @@ public class App extends Application {
             int y = (int) (click.getY() * Config.HEIGHT / Config.SCREEN_HEIGHT);
 
             if (click.isPrimaryButtonDown()){
-                Bodies.createCircle(new int[] {x, y}, 3, sim.get().getWalls());
+                Boundaries.removeCircle(lastCentre, radius, sim.getWalls());
+                Bodies.createCircle(new int[] {x, y}, radius, sim.getWalls());
+                lastCentre[0] = x;
+                lastCentre[1] = y;
             }
             else if (click.isSecondaryButtonDown()){
-                sim.get().addDensity(new int[] {x, y}, 3, 1f);
+                sim.addDensity(new int[] {x, y}, 3, 1f);
             }
         });
 
@@ -65,7 +71,7 @@ public class App extends Application {
             }else if (key.getCode() == KeyCode.D){
                 GUI.nextDisplay();
             } else if (key.getCode() == KeyCode.R){
-                sim.set(new Simulation());
+                sim.reinitialiseWalls();
             } else if (key.getCode() == KeyCode.G){
                 GUI.nextColourScheme();
             }
@@ -76,9 +82,9 @@ public class App extends Application {
         new AnimationTimer(){
             @Override
             public void handle(long now){
-                sim.get().step(dt);
-                renderer.render(sim.get());
-                Boundaries.createWallFlow(sim.get().getXVelocity(), sim.get().getWalls());
+                sim.step(dt);
+                renderer.render(sim);
+                Boundaries.createWallFlow(sim.getXVelocity(), sim.getYVelocity(), sim.getWalls());
 
                 g2d.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
                 g2d.drawImage(renderer.getImage(), 0, 0, width, height);

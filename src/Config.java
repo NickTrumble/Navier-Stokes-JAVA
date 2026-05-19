@@ -1,6 +1,6 @@
 public class Config {
-    public static int WIDTH = 100;
-    public static int HEIGHT = 75;
+    public static int WIDTH = 200;
+    public static int HEIGHT = 150;
 
     public static int SCREEN_WIDTH = 800;
     public static int SCREEN_HEIGHT= 600;

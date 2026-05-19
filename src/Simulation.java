@@ -7,6 +7,7 @@ public class Simulation {
     private float[][] pressure;
     private float[][] density;
     private float[][] divergence;
+    private float[][] curl;
 
     private int[][] walls;
 
@@ -29,6 +30,7 @@ public class Simulation {
         solveIncompressibility();
 
         advectDensity(dt);
+        computeCurl();
     }
 
     public void addDensity(int[] centre, int radius, float amount){
@@ -183,6 +185,21 @@ public class Simulation {
         density = newDensity;
     }
 
+    public void computeCurl(){
+        for (int i = 1; i < width - 4; i ++){
+            for (int j = 1; j < height - 4; j++){
+                float dvdx = 0.5f * (sampleV(i + 1, j) - sampleV(i - 1, j));
+                float dudy = 0.5f * (sampleU(i, j + 1) - sampleU(i, j - 1));
+
+                curl[i][j] = dvdx - dudy;
+            }
+        }
+    }
+
+    public void applyVorticeConfinement(float dt){
+
+    }
+
     public float interpolateU(float prevX, float prevY){
         prevY = Math.max(0, Math.min(height - 1f, prevY - 0.5f));
         prevX = Math.max(0, Math.min(width - 1f, prevX));
@@ -307,6 +324,7 @@ public class Simulation {
 
         divergence = new float[width][height];
         walls = Boundaries.createWalls(width, height);
+        curl = new float[width][height];
     }
 
     //getters / setters
@@ -314,6 +332,7 @@ public class Simulation {
     public int getHeight() { return height; }
     public void updateWidth(int newWidth) { width = newWidth; }
     public void updateHeight(int newHeight) { height = newHeight; }
+    public void reinitialiseWalls() { walls = new int[width][height]; }
 
     public float[][] getXVelocity() {return xVelocity; }
     public float[][] getYVelocity() {return yVelocity; }
@@ -322,6 +341,7 @@ public class Simulation {
 
     public float[][] getDivergence() { return divergence; }
     public int[][] getWalls() { return walls; }
+    public float[][] getCurl() { return curl; }
 
     public boolean isWall(int x, int y) { return walls[x][y] == 1f; }
 }

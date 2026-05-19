@@ -49,6 +49,9 @@ public class Renderer {
             case MAX_DENS:
                 max = sim.getMaxFromArray(sim.getDensity());
                 break;
+            case MAX_CURL:
+                max = sim.getMaxFromArray(sim.getCurl());
+                break;
             case NONE:
                 return;
             default:
@@ -76,6 +79,9 @@ public class Renderer {
                 break;
             case DENS:
                 renderArray(sim.getDensity(), sim);
+                break;
+            case CURL:
+                renderArray(sim.getCurl(), sim);
                 break;
             default:
                 System.out.println("Display type error: " + GUI.getDisplayType());
