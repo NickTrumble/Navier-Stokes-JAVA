@@ -1,4 +1,5 @@
 import java.util.Random;
+import java.util.stream.IntStream;
 
 public class Boundaries {
 
@@ -15,27 +16,6 @@ public class Boundaries {
         return walls;
     }
 
-    public static void resetBoundaries(float[] u, float[] v){
-        int w0 = Config.WIDTH + 1; int h0 = Config.HEIGHT;
-        int w1 = Config.WIDTH; int h1 = Config.HEIGHT + 1;
-
-        for (int i = 0; i < w1; i++){
-            v[i] = 0;
-            v[(h1 - 1) * Config.WIDTH + i] = 0;
-        }
-        for (int i = 0; i < w0; i++){
-            u[i] = 0;
-            u[(h0 - 1) * Config.WIDTH + i] = 0;
-        }
-        for (int j = 0; j < h0; j++){
-            u[j * Config.WIDTH] = 0;
-            u[j * Config.WIDTH + w0 - 1] = u[j * Config.WIDTH + w0 - 2];//outlet wall
-        }
-        for (int j = 0; j < h1; j++){
-            v[j * Config.WIDTH] = 0;
-            v[j * Config.WIDTH + w1 - 1] = v[j * Config.WIDTH + w1 - 2];//outlet wall
-        }
-    }
 
     public static void createInitialLaminar(float[] u, float[] v, int[] walls){
         for (int i = 1; i < Config.WIDTH - 1; i++){
@@ -49,24 +29,16 @@ public class Boundaries {
     }
 
     public static void createWallFlow(float[] u, float[] v, int[] walls){
-        for (int i = 1; i < Config.HEIGHT - 1; i++){
+        for (int i = 0; i < Config.HEIGHT; i++){
             if (walls[i * Config.WIDTH + 1] == 1)
                 continue;
-            u[i * Config.WIDTH + 1] = 15;
+            u[i * Config.WIDTH + 1] = 50;
             v[i * Config.WIDTH + 1] = 0.01f * (float)Math.sin(i * 0.2 + 0.0003);
         }
     }
 
-    public static void randomiseVelocities(float[] u, float[] v, int[] walls){
-        Random rnd = new Random();
-        for (int i = 1; i < Config.WIDTH; i++){
-            for (int j = 1; j < Config.HEIGHT; j++){
-                if (walls[j * Config.WIDTH + 1] == 1)
-                    continue;
-                u[j * Config.WIDTH + i] = rnd.nextFloat();
-                v[j * Config.WIDTH + i] = rnd.nextFloat();
-            }
-        }
+    public static boolean isInlet(int i){
+        return i == 1;
     }
 
     public static void removeCircle(int[] centre, int radius, int[] walls){
@@ -77,10 +49,61 @@ public class Boundaries {
         for (int i = sx; i < ex; i++){
             for (int j = sy; j < ey; j++){
                 if ((centre[0] - i) * (centre[0] - i) + (centre[1] - j) * (centre[1] - j)
-                        < radius * radius){
+                        < radius * radius && (i > 0 && i < Config.WIDTH - 1) && j > 0){
                     walls[j * Config.WIDTH + i] = 0;
                 }
             }
         }
+    }
+
+    public static void applyBoundaryConditions(float[] u, float[] v, int[] walls){
+        //u = (width + 1, height)
+        //v = (width, height + 1)
+        int width = Config.WIDTH;
+        int height = Config.HEIGHT;
+
+        int uWidth = width;
+
+        //U
+        //inlet walls(left)
+        for (int i = 0; i < height; i++){
+            u[i * uWidth] = 0f;
+        }
+
+        //outlet walls(right)
+        for (int i = 0; i < height; i++){
+            u[i * uWidth + width] = u[i * uWidth + width - 1];
+        }
+
+        //other walls (top and bottom)
+        for (int i = 0; i < width; i++){
+            u[i] = 0f; // top
+            u[(height - 1) * uWidth + i] = 0f; //bottom
+        }
+
+        //V
+        //left/right
+        for (int j = 0; j < height + 1; j++){
+            v[j * width] = 0f;
+            v[j * width + width - 1] = 0f;
+        }
+
+        //top/bottom
+        for (int j = 0; j < width; j++){
+            v[j] = 0f;
+            v[height * (width) + j] = 0f;
+        }
+
+        IntStream.range(0, width).parallel().forEach(i -> {
+            for (int j = 0; j < height; j++){
+                if (walls[j * width + i] == 1){
+                    u[j * width + i] = 0f;
+
+                    v[j * width + i] = 0f;
+                }
+            }
+        });
+
+
     }
 }

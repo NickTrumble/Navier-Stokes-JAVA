@@ -6,6 +6,9 @@ import javafx.scene.paint.Color;
 import java.util.stream.IntStream;
 
 public class Renderer {
+    public enum Type { CENTRE, U, V }
+    private Type type;
+
     private Colourmap cmap = new Colourmap(new Color[]{
             Color.DARKBLUE,
             Color.CYAN,
@@ -127,41 +130,17 @@ public class Renderer {
 
             }
         });
-//        for (int i = 0; i < width; i++){
-//            for (int j = 0; j< height; j++){
-//                int index = j * width + i;
-//
-//                if (sim.isWall(i, j)){
-//                    pixels[index] = 0xFF0B0B0B;//0xAARRGGBB
-//                    continue;
-//                }
-//                float mag = u[j * width + i] * u[j * width + i] + v[j * width + i] * v[j * width + i];
-//                float norm = Simulation.normalise(mag, minMag, maxMag);
-//
-//
-//                if (GUI.getColourScheme() == GUI.ColourScheme.COLOUR){
-//                    int colour = cmap.sampleColour(norm);
-//                    pixels[index] = colour;
-//                }
-//                else {
-//                    int grey = (int)(127 * norm + 127);
-//                    pixels[index] =
-//                            (255 << 24) |
-//                                    (grey << 16) |
-//                                    (grey << 8) |
-//                                    grey;
-//                }
-//
-//            }
-//        }
     }
 
     public void renderArray(float[]arr, Simulation sim){
         pixels = new int[width * height];
+
         float max = sim.getMaxFromArray(arr, width, height);
         float min = sim.getMinFromArray(arr, width, height);
+
         IntStream.range(0, width).parallel().forEach(i -> {
             for (int j = 0; j < height; j++){
+
                 int index = j * width + i;
 
                 if (sim.isWall(i, j)){
@@ -169,21 +148,23 @@ public class Renderer {
                     continue;
                 }
 
-                float a = arr[j * width + i];
+                float a;
+
                 if (GUI.getDisplayType() == GUI.DisplayType.U_VEL){
                     a = sim.sampleU(i, j);
                 }
                 else if (GUI.getDisplayType() == GUI.DisplayType.V_VEL){
                     a = sim.sampleV(i, j);
+                } else{
+                    a = arr[index];
                 }
 
+
+
                 float norm = Simulation.normalise(a, min, max);
-                if (norm < 0)
-                    System.out.println(norm + " i:" + i + " j:" + j);
 
                 if (GUI.getColourScheme() == GUI.ColourScheme.COLOUR){
-                    int colour = cmap.sampleColour(norm);
-                    pixels[index] = colour;
+                    pixels[index] = cmap.sampleColour(norm);
                 }
                 else {
                     int grey = (int)(127 * norm + 127);
@@ -195,43 +176,8 @@ public class Renderer {
                 }
             }
         });
-//        for (int i = 0; i < width; i++){
-//            for (int j = 0; j < height; j++){
-//                int index = j * width + i;
-//
-//                if (sim.isWall(i, j)){
-//                    pixels[index] = 0xFF2B2B2B;//0xAARRGGBB
-//                    continue;
-//                }
-//
-//                float a = arr[j * width + i];
-//                if (GUI.getDisplayType() == GUI.DisplayType.U_VEL){
-//                    a = sim.sampleU(i, j);
-//                }
-//                else if (GUI.getDisplayType() == GUI.DisplayType.V_VEL){
-//                    a = sim.sampleV(i, j);
-//                }
-//
-//                float norm = Simulation.normalise(a, min, max);
-//                if (norm < 0)
-//                    System.out.println(norm + " i:" + i + " j:" + j);
-//
-//                if (GUI.getColourScheme() == GUI.ColourScheme.COLOUR){
-//                    int colour = cmap.sampleColour(norm);
-//                    pixels[index] = colour;
-//                }
-//                else {
-//                    int grey = (int)(127 * norm + 127);
-//                    pixels[index] =
-//                            (255 << 24) |
-//                                    (grey << 16) |
-//                                    (grey << 8) |
-//                                    grey;
-//                }
-//            }
-//        }
-
     }
+
 
     public void renderPixels(){
         writer.setPixels(

@@ -1,14 +1,15 @@
 import javafx.application.Application;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.animation.AnimationTimer;
 import javafx.scene.input.*;
-
-import java.util.concurrent.atomic.AtomicReference;
 
 public class App extends Application {
 
@@ -38,14 +39,9 @@ public class App extends Application {
         stage.setTitle("Navier-Stokes Solver Sim - DisplayMode: " + GUI.getDisplayType() + " - PrintMode: " + GUI.getSystemPrint());
         stage.show();
 
-        float dt = 1/30f;
+        float dt = 1/60f;
 
-        //Boundaries.createInitialLaminar(sim.getXVelocity(), sim.getYVelocity());
         Boundaries.createWallFlow(sim.getXVelocity(), sim.getYVelocity(), sim.getWalls());
-        //Boundaries.randomiseVelocities(sim.getXVelocity(), sim.getYVelocity(), sim.getWalls());
-
-        //create physical bodies
-        Bodies.createCircle(new int[] {Config.WIDTH / 2, Config.HEIGHT / 2}, 5, sim.getWalls());
 
         //mouse inputs
         scene.addEventHandler(MouseEvent.MOUSE_DRAGGED, (click) -> {
@@ -62,6 +58,17 @@ public class App extends Application {
             else if (click.isSecondaryButtonDown()){
                 sim.addDensity(new int[] {x, y}, 3, 1f);
             }
+        });
+
+        scene.addEventHandler(MouseEvent.MOUSE_PRESSED, (click) -> {
+
+            if (click.isMiddleButtonDown()){
+                int x = (int) (click.getX() * Config.WIDTH / Config.SCREEN_WIDTH);
+                int y = (int) (click.getY() * Config.HEIGHT / Config.SCREEN_HEIGHT);
+
+                openPopup(x, y, sim);
+            }
+
         });
 
         //hotkeys
@@ -84,14 +91,23 @@ public class App extends Application {
         new AnimationTimer(){
             @Override
             public void handle(long now){
+                Boundaries.createWallFlow(sim.getXVelocity(), sim.getYVelocity(), sim.getWalls());
                 sim.step(dt);
                 renderer.render(sim);
-                Boundaries.createWallFlow(sim.getXVelocity(), sim.getYVelocity(), sim.getWalls());
+
 
                 g2d.clearRect(0, 0, canvas.getWidth(), canvas.getHeight());
                 g2d.drawImage(renderer.getImage(), 0, 0, width, height);
             }
         }.start();
+    }
+
+    public void openPopup(int x, int y, Simulation sim){
+        Stage noti = new Stage();
+        VBox vbox = new VBox(10, new Label(sim.getDivergence()[y * Config.WIDTH + x] + ""));
+        vbox.setAlignment(Pos.CENTER);
+        noti.setScene(new Scene(vbox, 200, 100));
+        noti.show();
     }
 
     public static void main(String[] args) {

@@ -28,9 +28,14 @@ public class Simulation {
 
     public void step(float dt){
         advectVelocity(dt);
+        Boundaries.applyBoundaryConditions(xVelocity, yVelocity, walls);
+
         computeDivergence();
         solvePressure();
         solveIncompressibility();
+        Boundaries.applyBoundaryConditions(xVelocity, yVelocity, walls);
+
+        //computeDivergence();
 
         advectDensity(dt);
         computeCurl();
@@ -65,19 +70,7 @@ public class Simulation {
                 pressure[j * width + i] = 0.0f;
             }
         });
-//        for (int i = 1; i < width - 1; i++){
-//            for (int j = 1; j < height - 1; j++){
-//                if (walls[j * width + i] == 1){
-//                    divergence[j * width + i] = 0;
-//                    pressure[j * width + i] = 0;
-//                    continue;
-//                }
-//                divergence[j * width + i] = xVelocity[j * width + i + 1] - xVelocity[j * width + i] +
-//                        yVelocity[(j + 1) * width + i] - yVelocity[j * width + i];
-//
-//                pressure[j * width + i] = 0.0f;
-//            }
-//        }
+
     }
 
     public void solvePressure(){
@@ -98,12 +91,12 @@ public class Simulation {
                     if (s == 0)
                         continue;
 
-                    pressureTemp[j * width + i] = (
+                    pressureTemp[j * width + i] =(
                             (1 - walls[j * width + i + 1]) * pressure[j * width + i + 1] +
-                                    (1 - walls[j * width + i - 1]) * pressure[j * width + i - 1] +
-                                    (1 - walls[(j + 1) * width + i]) * pressure[(j + 1)* width + i] +
-                                    (1 - walls[(j - 1) * width + i]) * pressure[(j - 1) * width + i] -
-                                    divergence[j * width + i]
+                            (1 - walls[j * width + i - 1]) * pressure[j * width + i - 1] +
+                            (1 - walls[(j + 1) * width + i]) * pressure[(j + 1)* width + i] +
+                            (1 - walls[(j - 1) * width + i]) * pressure[(j - 1) * width + i] -
+                            divergence[j * width + i]
                     ) / s;
                 }
             });
@@ -116,7 +109,6 @@ public class Simulation {
     }
 
     public void solveIncompressibility(){
-
         IntStream.range(1, width).parallel().forEach(i -> {
             for (int j = 1; j < height - 1; j++){
                 if (walls[j * width + i] == 0f && walls[j * width + i - 1] == 0f)
@@ -126,15 +118,6 @@ public class Simulation {
                 }
             }
         });
-//        for (int i = 1; i < width; i++){
-//            for (int j = 1; j < height - 1; j++){
-//                if (walls[j * width + i] == 0f && walls[j * width + i - 1] == 0f)
-//                    xVelocity[j * width + i] -= pressure[j * width + i] - pressure[j * width + i - 1];
-//                else {
-//                    xVelocity[j * width + i] = 0f;
-//                }
-//            }
-//        }
 
         IntStream.range(1, width).parallel().forEach(i -> {
             for (int j = 1; j < height; j++){
@@ -145,21 +128,12 @@ public class Simulation {
                 }
             }
         });
-//        for (int i = 1; i < width - 1; i++){
-//            for (int j = 1; j < height; j++){
-//                if (walls[j * width + i] == 0f && walls[(j - 1) * width + i] == 0f)
-//                    yVelocity[j * width + i] -= pressure[j * width + i] - pressure[(j - 1) * width + i];
-//                else {
-//                    yVelocity[j * width + i] = 0f;
-//                }
-//            }
-//        }
 
     }
 
     public void advectVelocity(float dt){
-        float[] newX = new float[height * width + width + 1];
-        float[] newY = new float[(height + 1) * width + width];
+        float[] newX = new float[height * (width + 1)];
+        float[] newY = new float[(height + 1) * width ];
 
         //X U
         IntStream.range(1, width).parallel().forEach(i -> {
@@ -179,23 +153,6 @@ public class Simulation {
                 newX[j * width + i] = interpolateU(prevX, prevY);
             }
         });
-//        for (int i = 1; i < width; i++){
-//            for (int j = 1; j < height - 1; j ++){
-//                float x = i;
-//                float y = j + 0.5f;
-//
-//                float u = interpolateU(x, y);
-//                float v = interpolateV(x, y);
-//
-//                float prevX = x - u * dt;
-//                float prevY = y - v * dt;
-//
-//                prevX = Math.max(1f, Math.min(width - 1f, prevX));
-//                prevY = Math.max(1.5f, Math.min(height - 1.5f, prevY));
-//
-//                newX[j * width + i] = interpolateU(prevX, prevY);
-//            }
-//        }
 
         //Y V
         IntStream.range(1, width - 1).parallel().forEach(i -> {
@@ -214,22 +171,6 @@ public class Simulation {
                 newY[j * width + i] = interpolateV(prevX, prevY);
             }
         });
-//        for (int i = 1; i < width - 1; i++){
-//            for (int j = 1; j < height; j ++){
-//                float x = i + 0.5f;
-//                float y = j;
-//
-//                float u = interpolateU(x, y);
-//                float v = interpolateV(x, y);
-//                float prevX = x - u * dt;
-//                float prevY = y - v * dt;
-//
-//                prevX = Math.max(1.5f, Math.min(width - 1.5f, prevX));
-//                prevY = Math.max(1f, Math.min(height - 1f, prevY));
-//
-//                newY[j * width + i] = interpolateV(prevX, prevY);
-//            }
-//        }
 
 
         xVelocity = newX;
@@ -255,22 +196,6 @@ public class Simulation {
                 newDensity[j * width + i] = interpolateDensity(prevX, prevY);
             }
         });
-//        for (int i = 1; i < width - 1; i++){
-//            for (int j = 1; j < height - 1; j ++){
-//                float x = i + 0.5f;
-//                float y = j + 0.5f;
-//
-//                float u = interpolateU(x, y);
-//                float v = interpolateV(x, y);
-//                float prevX = x - u * dt;
-//                float prevY = y - v * dt;
-//
-//                prevX = Math.max(1.5f, Math.min(width - 1.5f, prevX));
-//                prevY = Math.max(1f, Math.min(height - 1f, prevY));
-//
-//                newDensity[j * width + i] = interpolateDensity(prevX, prevY);
-//            }
-//        }
         density = newDensity;
     }
 
@@ -283,14 +208,6 @@ public class Simulation {
                 curl[j * width + i] = dvdx - dudy;
             }
         });
-//        for (int i = 1; i < width - 4; i ++){
-//            for (int j = 1; j < height - 4; j++){
-//                float dvdx = 0.5f * (sampleV(i + 1, j) - sampleV(i - 1, j));
-//                float dudy = 0.5f * (sampleU(i, j + 1) - sampleU(i, j - 1));
-//
-//                curl[j * width + i] = dvdx - dudy;
-//            }
-//        }
     }
 
     public void applyVorticeConfinement(float dt){
@@ -385,7 +302,7 @@ public class Simulation {
                 max = Math.max(max, arr[j * w + i]);
             }
         }
-        return (float) (max);
+        return max;
     }
     public float getMinFromArray(float[] arr, int w, int h){
         float min = 1e10F;
@@ -394,7 +311,7 @@ public class Simulation {
                 min = Math.min(min, arr[j * w + i]);
             }
         }
-        return (float) (min);
+        return min;
     }
 
     public float sampleU(int i, int j){
@@ -428,7 +345,7 @@ public class Simulation {
     public int getHeight() { return height; }
     public void updateWidth(int newWidth) { width = newWidth; }
     public void updateHeight(int newHeight) { height = newHeight; }
-    public void reinitialiseWalls() { walls = new int[width * height]; }
+    public void reinitialiseWalls() { walls = Boundaries.createWalls(width, height); }
 
     public float[] getXVelocity() {return xVelocity; }
     public float[] getYVelocity() {return yVelocity; }
