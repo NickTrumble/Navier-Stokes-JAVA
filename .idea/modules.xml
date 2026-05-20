@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/Navier stokes alot.iml" filepath="$PROJECT_DIR$/Navier stokes alot.iml" />
+      <module fileurl="file://$PROJECT_DIR$/Navier-stokes-alot.iml" filepath="$PROJECT_DIR$/Navier-stokes-alot.iml" />
     </modules>
   </component>
 </project>

@@ -1,8 +1,9 @@
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
+
+import java.util.stream.IntStream;
 
 public class Renderer {
     private Colourmap cmap = new Colourmap(new Color[]{
@@ -32,25 +33,25 @@ public class Renderer {
         float max = 0f;
         switch (GUI.getSystemPrint()){
             case MAX_P:
-                max = sim.getMaxFromArray(sim.getPressure());
+                max = sim.getMaxFromArray(sim.getPressure(), Config.WIDTH, Config.HEIGHT);
                 break;
             case MAX_U:
-                max = sim.getMaxFromArray(sim.getXVelocity());
+                max = sim.getMaxFromArray(sim.getXVelocity(), Config.WIDTH + 1, Config.HEIGHT);
                 break;
             case MAX_V:
-                max = sim.getMaxFromArray(sim.getYVelocity());
+                max = sim.getMaxFromArray(sim.getYVelocity(), Config.WIDTH, Config.HEIGHT + 1);
                 break;
             case MAX_DIV:
-                max = sim.getMaxFromArray(sim.getDivergence());
+                max = sim.getMaxFromArray(sim.getDivergence(), Config.WIDTH, Config.HEIGHT);
                 break;
             case MAX_MAG:
                 max = sim.getMinMaxMagnitude()[1];
                 break;
             case MAX_DENS:
-                max = sim.getMaxFromArray(sim.getDensity());
+                max = sim.getMaxFromArray(sim.getDensity(), Config.WIDTH, Config.HEIGHT);
                 break;
             case MAX_CURL:
-                max = sim.getMaxFromArray(sim.getCurl());
+                max = sim.getMaxFromArray(sim.getCurl(), Config.WIDTH, Config.HEIGHT);
                 break;
             case NONE:
                 return;
@@ -93,13 +94,13 @@ public class Renderer {
     public void renderMagnitude(Simulation sim){
         pixels = new int[width * height];
 
-        float[][] u = sim.getXVelocity();
-        float[][] v = sim.getYVelocity();
+        float[] u = sim.getXVelocity();
+        float[] v = sim.getYVelocity();
 
         float[] minmax = sim.getMinMaxMagnitude();
         float minMag = minmax[0];
         float maxMag = minmax[1];
-        for (int i = 0; i < width; i++){
+        IntStream.range(0, width).parallel().forEach(i ->{
             for (int j = 0; j< height; j++){
                 int index = j * width + i;
 
@@ -107,7 +108,7 @@ public class Renderer {
                     pixels[index] = 0xFF0B0B0B;//0xAARRGGBB
                     continue;
                 }
-                float mag = u[i][j] * u[i][j] + v[i][j] * v[i][j];
+                float mag = u[j * width + i] * u[j * width + i] + v[j * width + i] * v[j * width + i];
                 float norm = Simulation.normalise(mag, minMag, maxMag);
 
 
@@ -125,14 +126,41 @@ public class Renderer {
                 }
 
             }
-        }
+        });
+//        for (int i = 0; i < width; i++){
+//            for (int j = 0; j< height; j++){
+//                int index = j * width + i;
+//
+//                if (sim.isWall(i, j)){
+//                    pixels[index] = 0xFF0B0B0B;//0xAARRGGBB
+//                    continue;
+//                }
+//                float mag = u[j * width + i] * u[j * width + i] + v[j * width + i] * v[j * width + i];
+//                float norm = Simulation.normalise(mag, minMag, maxMag);
+//
+//
+//                if (GUI.getColourScheme() == GUI.ColourScheme.COLOUR){
+//                    int colour = cmap.sampleColour(norm);
+//                    pixels[index] = colour;
+//                }
+//                else {
+//                    int grey = (int)(127 * norm + 127);
+//                    pixels[index] =
+//                            (255 << 24) |
+//                                    (grey << 16) |
+//                                    (grey << 8) |
+//                                    grey;
+//                }
+//
+//            }
+//        }
     }
 
-    public void renderArray(float[][] arr, Simulation sim){
+    public void renderArray(float[]arr, Simulation sim){
         pixels = new int[width * height];
-        float max = sim.getMaxFromArray(arr);
-        float min = sim.getMinFromArray(arr);
-        for (int i = 0; i < width; i++){
+        float max = sim.getMaxFromArray(arr, width, height);
+        float min = sim.getMinFromArray(arr, width, height);
+        IntStream.range(0, width).parallel().forEach(i -> {
             for (int j = 0; j < height; j++){
                 int index = j * width + i;
 
@@ -141,7 +169,7 @@ public class Renderer {
                     continue;
                 }
 
-                float a = arr[i][j];
+                float a = arr[j * width + i];
                 if (GUI.getDisplayType() == GUI.DisplayType.U_VEL){
                     a = sim.sampleU(i, j);
                 }
@@ -166,7 +194,42 @@ public class Renderer {
                                     grey;
                 }
             }
-        }
+        });
+//        for (int i = 0; i < width; i++){
+//            for (int j = 0; j < height; j++){
+//                int index = j * width + i;
+//
+//                if (sim.isWall(i, j)){
+//                    pixels[index] = 0xFF2B2B2B;//0xAARRGGBB
+//                    continue;
+//                }
+//
+//                float a = arr[j * width + i];
+//                if (GUI.getDisplayType() == GUI.DisplayType.U_VEL){
+//                    a = sim.sampleU(i, j);
+//                }
+//                else if (GUI.getDisplayType() == GUI.DisplayType.V_VEL){
+//                    a = sim.sampleV(i, j);
+//                }
+//
+//                float norm = Simulation.normalise(a, min, max);
+//                if (norm < 0)
+//                    System.out.println(norm + " i:" + i + " j:" + j);
+//
+//                if (GUI.getColourScheme() == GUI.ColourScheme.COLOUR){
+//                    int colour = cmap.sampleColour(norm);
+//                    pixels[index] = colour;
+//                }
+//                else {
+//                    int grey = (int)(127 * norm + 127);
+//                    pixels[index] =
+//                            (255 << 24) |
+//                                    (grey << 16) |
+//                                    (grey << 8) |
+//                                    grey;
+//                }
+//            }
+//        }
 
     }
 

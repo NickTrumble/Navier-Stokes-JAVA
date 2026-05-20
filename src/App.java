@@ -74,6 +74,8 @@ public class App extends Application {
                 sim.reinitialiseWalls();
             } else if (key.getCode() == KeyCode.G){
                 GUI.nextColourScheme();
+            } else if (key.getCode() == KeyCode.F){
+                Boundaries.createInitialLaminar(sim.getXVelocity(), sim.getYVelocity(), sim.getWalls());
             }
             stage.setTitle("Navier-Stokes Solver Sim - DisplayMode: " + GUI.getDisplayType() + " - PrintMode: " + GUI.getSystemPrint());
         });
